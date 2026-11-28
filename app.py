@@ -22,6 +22,12 @@ from werkzeug.security import (
 # =============== FLASK SETUP ===============
 
 app = Flask(__name__)
+@app.route('/health')
+def health_check():
+    return {
+        "status": "healthy",
+        "message": "Flask application is running"
+    }, 200
 
 app.config["SECRET_KEY"] = os.environ.get(
     "SECRET_KEY",
