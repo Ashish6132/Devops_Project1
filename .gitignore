@@ -7,3 +7,8 @@ __pycache__/
 .venv/
 git rm -r --cached --ignore-unmatch __pycache__ test/__pycache__ .pytest_cache
 git rm --cached --ignore-unmatch complaints.db complaints_backup.db
+__pycache__/
+*.pyc
+.venv/
+.env
+*.db
