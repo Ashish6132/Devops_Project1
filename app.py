@@ -1,3 +1,4 @@
+
 import os
 import sqlite3
 from datetime import datetime
@@ -22,12 +23,6 @@ from werkzeug.security import (
 # =============== FLASK SETUP ===============
 
 app = Flask(__name__)
-@app.route('/health')
-def health_check():
-    return {
-        "status": "healthy",
-        "message": "Flask application is running"
-    }, 200
 
 app.config["SECRET_KEY"] = os.environ.get(
     "SECRET_KEY",
@@ -36,10 +31,25 @@ app.config["SECRET_KEY"] = os.environ.get(
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-DATABASE = os.path.join(
-    BASE_DIR,
-    "complaints.db"
+# Use cloud persistent storage when configured
+DATABASE = os.path.abspath(
+    os.environ.get(
+        "DATABASE_PATH",
+        os.path.join(BASE_DIR, "complaints.db")
+    )
 )
+
+os.makedirs(os.path.dirname(DATABASE), exist_ok=True)
+
+
+# =============== HEALTH CHECK ===============
+
+@app.route("/health")
+def health_check():
+    return {
+        "status": "healthy",
+        "message": "Flask application is running"
+    }, 200
 
 
 # =============== DATABASE CONNECTION ===============
@@ -81,7 +91,6 @@ def init_db():
             )
         """)
 
-        # Support old database structure
         columns = {
             row["name"]
             for row in conn.execute(
@@ -100,14 +109,6 @@ def init_db():
                 ALTER TABLE complaints
                 ADD COLUMN created_at TEXT
             """)
-
-        # Copy old complaint dates
-        columns = {
-            row["name"]
-            for row in conn.execute(
-                "PRAGMA table_info(complaints)"
-            ).fetchall()
-        }
 
         if "date" in columns:
             conn.execute("""
@@ -170,17 +171,9 @@ def register():
 
     if request.method == "POST":
 
-        name = request.form.get(
-            "name", ""
-        ).strip()
-
-        email = request.form.get(
-            "email", ""
-        ).strip().lower()
-
-        password = request.form.get(
-            "password", ""
-        )
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
 
         if not name or not email or len(password) < 8:
 
@@ -191,9 +184,7 @@ def register():
 
             return redirect(url_for("register"))
 
-        hashed_password = generate_password_hash(
-            password
-        )
+        hashed_password = generate_password_hash(password)
 
         try:
 
@@ -209,14 +200,10 @@ def register():
                     hashed_password
                 ))
 
-            flash(
-                "Registration successful! Please login."
-            )
-
+            flash("Registration successful! Please login.")
             return redirect(url_for("login"))
 
         except sqlite3.IntegrityError:
-
             flash("Email already registered.")
 
     return render_template("register.html")
@@ -229,13 +216,8 @@ def login():
 
     if request.method == "POST":
 
-        email = request.form.get(
-            "email", ""
-        ).strip().lower()
-
-        password = request.form.get(
-            "password", ""
-        )
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
 
         with get_db() as conn:
 
@@ -244,10 +226,7 @@ def login():
                 WHERE email = ?
             """, (email,)).fetchone()
 
-        if user and check_password_hash(
-            user["password"],
-            password
-        ):
+        if user and check_password_hash(user["password"], password):
 
             session.clear()
 
@@ -310,17 +289,13 @@ def dashboard():
             FROM complaints
             WHERE user_id = ?
             ORDER BY id DESC
-        """, (
-            session["user_id"],
-        )).fetchall()
+        """, (session["user_id"],)).fetchall()
 
     complaints_list = [
         dict(row) for row in rows
     ]
 
-    statistics = get_statistics(
-        complaints_list
-    )
+    statistics = get_statistics(complaints_list)
 
     return render_template(
         "dashboard.html",
@@ -341,17 +316,9 @@ def complaints():
 
     if request.method == "POST":
 
-        title = request.form.get(
-            "title", ""
-        ).strip()
-
-        category = request.form.get(
-            "category", ""
-        ).strip()
-
-        description = request.form.get(
-            "description", ""
-        ).strip()
+        title = request.form.get("title", "").strip()
+        category = request.form.get("category", "").strip()
+        description = request.form.get("description", "").strip()
 
         allowed_categories = {
             "Academic",
@@ -370,15 +337,10 @@ def complaints():
             or len(description) > 3000
         ):
 
-            flash(
-                "Please enter valid complaint details."
-            )
-
+            flash("Please enter valid complaint details.")
             return redirect(url_for("complaints"))
 
-        now = datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         with get_db() as conn:
 
@@ -391,7 +353,6 @@ def complaints():
 
             if "student_id" in columns and "date" in columns:
 
-                # Compatibility with old database
                 conn.execute("""
                     INSERT INTO complaints
                     (
@@ -418,7 +379,6 @@ def complaints():
 
             else:
 
-                # New database structure
                 conn.execute("""
                     INSERT INTO complaints
                     (
@@ -439,10 +399,7 @@ def complaints():
                     now
                 ))
 
-        flash(
-            "Complaint submitted successfully!"
-        )
-
+        flash("Complaint submitted successfully!")
         return redirect(url_for("complaints"))
 
     with get_db() as conn:
@@ -452,15 +409,11 @@ def complaints():
             FROM complaints
             WHERE user_id = ?
             ORDER BY id DESC
-        """, (
-            session["user_id"],
-        )).fetchall()
+        """, (session["user_id"],)).fetchall()
 
     return render_template(
         "complaints.html",
-        complaints=[
-            dict(row) for row in rows
-        ]
+        complaints=[dict(row) for row in rows]
     )
 
 
@@ -486,17 +439,13 @@ def complaint_status():
             FROM complaints
             WHERE user_id = ?
             ORDER BY id DESC
-        """, (
-            session["user_id"],
-        )).fetchall()
+        """, (session["user_id"],)).fetchall()
 
     complaints_list = [
         dict(row) for row in rows
     ]
 
-    statistics = get_statistics(
-        complaints_list
-    )
+    statistics = get_statistics(complaints_list)
 
     return render_template(
         "complaint_status.html",
@@ -528,9 +477,7 @@ def admin():
         dict(row) for row in rows
     ]
 
-    statistics = get_statistics(
-        complaints_list
-    )
+    statistics = get_statistics(complaints_list)
 
     return render_template(
         "admin.html",
@@ -548,9 +495,7 @@ def admin():
 @admin_required
 def update_status(complaint_id):
 
-    status = request.form.get(
-        "status", ""
-    )
+    status = request.form.get("status", "")
 
     allowed_statuses = {
         "Pending",
@@ -559,9 +504,7 @@ def update_status(complaint_id):
     }
 
     if status not in allowed_statuses:
-
         flash("Invalid complaint status.")
-
         return redirect(url_for("admin"))
 
     with get_db() as conn:
@@ -570,10 +513,7 @@ def update_status(complaint_id):
             UPDATE complaints
             SET status = ?
             WHERE id = ?
-        """, (
-            status,
-            complaint_id
-        ))
+        """, (status, complaint_id))
 
     if result.rowcount == 0:
         flash("Complaint not found.")
@@ -596,16 +536,14 @@ def logout():
     return redirect(url_for("login"))
 
 
-# =============== RUN APPLICATION ===============
+# =============== INITIALIZE DATABASE ===============
+
+# Also runs when the app is imported by a production server.
+init_db()
+
+
+# Initialize database when the application starts
+init_db()
 
 if __name__ == "__main__":
-
-    init_db()
-
-
-    app.run(
-        host="0.0.0.0",
-        port=5000,
-        debug=False,
-        use_reloader=False
-    )
+    app.run(host="0.0.0.0", port=5000, debug=False, use_reloader=False)
