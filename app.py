@@ -536,14 +536,45 @@ def logout():
     return redirect(url_for("login"))
 
 
+# =============== ADMIN ACCOUNT SETUP ===============
+
+def create_admin_from_env():
+    email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+    password = os.environ.get("ADMIN_PASSWORD", "")
+
+    if not email or not password:
+        return
+
+    if len(password) < 12:
+        raise ValueError("Admin password must be at least 12 characters.")
+
+    with get_db() as conn:
+        existing_user = conn.execute(
+            "SELECT id, role FROM users WHERE email = ?",
+            (email,)
+        ).fetchone()
+
+        if existing_user:
+            if existing_user["role"] != "admin":
+                raise ValueError(
+                    "This email already belongs to a student account."
+                )
+            return
+
+        conn.execute("""
+            INSERT INTO users (name, email, password, role)
+            VALUES (?, ?, ?, 'admin')
+        """, (
+            "Administrator",
+            email,
+            generate_password_hash(password)
+        ))
+
+
 # =============== INITIALIZE DATABASE ===============
 
-# Also runs when the app is imported by a production server.
 init_db()
-
-
-# Initialize database when the application starts
-init_db()
+create_admin_from_env()
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=False, use_reloader=False)
