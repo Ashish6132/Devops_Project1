@@ -45,20 +45,55 @@ manage them, and update their status.
 
 ## System Architecture
 
-Student / Admin
-       |
-       v
-HTML, CSS, JavaScript
-       |
-       v
-Python Flask Backend
-       |
-       v
-SQLite Database
+The College Complaint Management System follows
+a three-tier web application architecture.
 
-GitHub Actions runs automated tests
+```mermaid
+flowchart TD
+    S[Student]
+    A[Admin]
+
+    F[Frontend - HTML, CSS, JavaScript]
+    B[Backend - Python Flask]
+    D[(SQLite Database)]
+
+    S --> F
+    A --> F
+    F -->|HTTP Requests| B
+    B -->|SQL Queries| D
+    D -->|Query Results| B
+    B -->|HTML Responses| F
+
+    subgraph DevOps
+        G[GitHub Repository]
+        CI[GitHub Actions CI]
+        T[Pytest Automated Tests]
+        DK[Docker Image Build]
+    end
+
+    G --> CI
+    CI --> T
+    T -->|Tests Pass| DK
+```
+
+### Architecture Components
+
+**Frontend:** Provides student registration,
+login, dashboards, complaint submission,
+and complaint tracking interfaces.
+
+**Backend:** Flask handles authentication,
+complaint management, access control,
+and status updates.
+
+**Database:** SQLite stores student accounts,
+password hashes, complaints, and statuses.
+
+**Docker:** Packages the Flask application
+into a container for consistent execution.
+
+**GitHub Actions:** Runs automated tests
 and verifies the Docker image build.
-
 ## Installation
 
 ### 1. Clone Repository
