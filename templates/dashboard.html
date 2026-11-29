@@ -76,8 +76,20 @@
 
     <div class="card">
       <h2>My Complaints</h2>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
+        <input type="text" id="studentSearch" onkeyup="filterStudentComplaints()" placeholder="Search by title or ID..." style="max-width: 280px;">
+        <select id="studentCategoryFilter" onchange="filterStudentComplaints()" style="max-width: 220px;">
+          <option value="All">All Categories</option>
+          <option value="Academic">Academic</option>
+          <option value="Hostel">Hostel</option>
+          <option value="Library">Library</option>
+          <option value="Infrastructure">Infrastructure</option>
+          <option value="Transport">Transport</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
       {% if complaints %}
-        <table>
+        <table id="studentComplaintsTable">
           <thead>
             <tr>
               <th>ID</th>
@@ -89,7 +101,7 @@
           </thead>
           <tbody>
             {% for complaint in complaints %}
-              <tr>
+              <tr data-category="{{ complaint.category }}" data-search="#{{ complaint.id }} {{ complaint.title | lower }}">
                 <td>#{{ complaint.id }}</td>
                 <td>{{ complaint.title }}</td>
                 <td>{{ complaint.category }}</td>
@@ -114,5 +126,19 @@
       {% endif %}
     </div>
   </div>
+  <script>
+    function filterStudentComplaints() {
+      const query = document.getElementById("studentSearch").value.trim().toLowerCase();
+      const category = document.getElementById("studentCategoryFilter").value;
+      const rows = document.querySelectorAll("#studentComplaintsTable tbody tr[data-category]");
+
+      rows.forEach(row => {
+        const matchesCategory = category === "All" || row.dataset.category === category;
+        const matchesQuery = !query || row.dataset.search.includes(query);
+        row.style.display = matchesCategory && matchesQuery ? "" : "none";
+      });
+    }
+  </script>
 </body>
 </html>
+
