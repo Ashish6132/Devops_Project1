@@ -42,14 +42,20 @@
     <div class="card">
       <h2>Manage Complaints</h2>
 
-      <div style="margin-bottom: 16px;">
-        <label for="statusFilter">Filter by Status:</label>
-        <select id="statusFilter" onchange="filterComplaints()" style="max-width: 240px;">
-          <option value="All">All Complaints</option>
-          <option value="Pending">Pending</option>
-          <option value="In Progress">In Progress</option>
-          <option value="Resolved">Resolved</option>
-        </select>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px;">
+        <div style="flex: 1; min-width: 220px; max-width: 320px;">
+          <label for="adminSearch">Search Complaints:</label>
+          <input type="text" id="adminSearch" onkeyup="filterComplaints()" placeholder="Search by ID, student, title, or category...">
+        </div>
+        <div>
+          <label for="statusFilter">Filter by Status:</label>
+          <select id="statusFilter" onchange="filterComplaints()" style="max-width: 240px;">
+            <option value="All">All Complaints</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+        </div>
       </div>
 
       <div style="overflow-x: auto;">
@@ -68,7 +74,7 @@
           </thead>
           <tbody>
             {% for complaint in complaints %}
-              <tr data-status="{{ complaint.status }}">
+              <tr data-status="{{ complaint.status }}" data-search="#{{ complaint.id }} {{ complaint.id }} {{ complaint.student_id }} {{ complaint.title | lower }} {{ complaint.category | lower }}">
                 <td>{{ complaint.id }}</td>
                 <td>{{ complaint.student_id }}</td>
                 <td>{{ complaint.title }}</td>
@@ -111,6 +117,20 @@
   <script>
     function filterComplaints() {
       const selected = document.getElementById("statusFilter").value;
+      const query = document.getElementById("adminSearch").value.trim().toLowerCase();
+      const rows = document.querySelectorAll("#complaintsTable tbody tr[data-status]");
+
+      rows.forEach(row => {
+        const status = row.dataset.status;
+        const searchText = (row.dataset.search || "").toLowerCase();
+        const matchesStatus = selected === "All" || status === selected;
+        const matchesSearch = !query || searchText.includes(query);
+        row.style.display = matchesStatus && matchesSearch ? "" : "none";
+      });
+    }
+  </script>
+    function filterComplaints() {
+      const selected = document.getElementById("statusFilter").value;
       const rows = document.querySelectorAll("#complaintsTable tbody tr[data-status]");
 
       rows.forEach(row => {
@@ -121,3 +141,4 @@
   </script>
 </body>
 </html>
+
