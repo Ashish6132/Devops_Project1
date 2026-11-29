@@ -1,0 +1,14 @@
+.git
+.github
+.gitignore
+.env
+.venv
+__pycache__
+*.pyc
+*.db
+*.sqlite
+*.sqlite3
+tests/
+.pytest_cache/
+create_admin.py
+README.md
