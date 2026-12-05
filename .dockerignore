@@ -3,7 +3,7 @@
 .gitignore
 .env
 .venv
-__pycache__
+_pycache_
 *.pyc
 *.db
 *.sqlite
